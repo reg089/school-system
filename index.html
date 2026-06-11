@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>School Mgt System</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+<style>
+:root{
+  --bg:#E9ECAC;--bg2:#368ED6;--bg3:#92D1DE;--text:#0A1C20;--text2:#0A1C20;
+  --accent:#38bdf8;--accent2:#10b981;--danger:#ef4444;--warning:#f59e0b;
+  --radius:22px;--shadow:0 8px 24px rgba(0,0,0,0.3)
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+body{background:var(--bg);color:#0A1C20;min-height:100vh}
+.hidden{display:none!important}
+.container{max-width:1100px;margin:auto;padding:20px;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.card{background:var(--bg2);padding:28px;border-radius:var(--radius);box-shadow:var(--shadow)}
+.login-card{width:100%;max-width:420px}
+input,select,button,textarea{
+  width:100%;padding:12px 16px;margin:8px 0;border-radius:10px;
+  border:1px solid var(--bg3);background:var(--bg3);color:#0A1C20;
+  font-size:20px;outline:none;transition:0.2s
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(56,189,248,0.2)}
+.btn{background:var(--accent);color:#000;font-weight:600;cursor:pointer;border:none}
+.btn:hover{opacity:0.9;transform:translateY(-1px)}
+.btn-secondary{background:var(--bg3);color:#0A1C20}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--accent2);color:#fff}
+.sidebar{
+  width:260px;position:fixed;height:100vh;background:var(--bg2);
+  padding:24px;border-right:1px solid var(--bg3);transition:0.3s;z-index:100
+}
+.sidebar h3{margin-bottom:24px;color:var(--accent);font-size:1.4rem}
+.nav-btn{
+  width:100%;padding:12px 16px;margin:6px 0;border-radius:10px;
+  background:transparent;color:var(--text);text-align:left;cursor:pointer;
+  transition:0.2s;display:flex;align-items:center;gap:10px
+}
+.nav-btn:hover{background:var(--bg3)}
+.nav-btn.active{background:var(--accent);color:#000}
+.main{margin-left:260px;padding:28px;transition:0.3s}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--bg2);padding:20px;border-radius:var(--radius);box-shadow:var(--shadow)}
+.stat-card h3{color:var(--text2);font-size:0.85rem;text-transform:uppercase;margin-bottom:8px}
+.stat-card h2{font-size:2rem}
+.table-wrap{overflow-x:auto;border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--bg3)}
+th{color:var(--text2);font-size:0.85rem;text-transform:uppercase}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:0.8rem;font-weight:600}
+.badge-admin{background:rgba(239,68,68,0.2);color:var(--danger)}
+.badge-teacher{background:rgba(245,158,11,0.2);color:var(--warning)}
+.badge-student{background:rgba(16,185,129,0.2);color:var(--accent2)}
+.toast{
+  position:fixed;bottom:24px;right:24px;background:var(--accent2);color:#fff;
+  padding:14px 20px;border-radius:10px;opacity:0;transform:translateY(20px);
+  transition:0.3s;z-index:1000;box-shadow:var(--shadow)
+}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.error{background:var(--danger)}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:99}
+.overlay.show{display:block}
+.menu-toggle{display:none;background:var(--accent);border:none;color:#000;padding:10px 14px;border-radius:10px}
+.loading{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-top:transparent;border-radius:50%;animation:spin 0.8s linear infinite}
+.chat-box{height:300px;overflow-y:auto;background:var(--bg3);padding:12px;border-radius:10px;margin-bottom:12px}
+.chat-msg{margin:8px 0;padding:10px;border-radius:8px}
+.chat-msg.user{background:var(--accent);color:#000}
+.chat-msg.ai{background:var(--bg2)}
+.announcement-card{background:var(--bg3);padding:16px;border-radius:10px;margin-bottom:12px;position:relative}
+.announcement-card h4{margin-bottom:8px;color:var(--accent);padding-right:30px}
+.announcement-card p{margin-bottom:8px;color:var(--text2);white-space:pre-wrap}
+.announcement-file{display:inline-block;margin:4px 8px 4px 0;padding:6px 12px;background:var(--bg2);border-radius:8px;font-size:0.85rem;text-decoration:none;color:var(--text)}
+.announcement-file:hover{background:var(--accent);color:#000}
+.announcement-meta{font-size:0.75rem;color:var(--text2);margin-top:8px}
+.delete-ann{position:absolute;top:12px;right:12px;background:var(--danger);border:none;color:#fff;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:0.75rem}
+.delete-ann:hover{opacity:0.8}
+.attendance-row{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid var(--bg3);flex-wrap:wrap;gap:8px}
+.attendance-actions{display:flex;gap:8px}
+.attendance-actions button{padding:6px 14px;width:auto;font-size:0.85rem}
+
+/* E-Library Styles */
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:16px}
+.book-card{background:var(--bg3);padding:16px;border-radius:10px;text-align:center;transition:0.2s}
+.book-card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.book-card img{width:100%;height:200px;object-fit:cover;border-radius:8px;margin-bottom:12px;background:var(--bg2)}
+.book-card h3{font-size:1rem;margin-bottom:8px;color:var(--text)}
+.book-reader-modal{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:200;display:none;align-items:center;justify-content:center}
+.book-reader-content{width:95%;height:95%;background:var(--bg2);border-radius:12px;display:flex;flex-direction:column}
+.reader-header{display:flex;justify-content:space-between;align-items:center;padding:16px;border-bottom:1px solid var(--bg3)}
+.reader-header span{font-weight:600;font-size:1.1rem}
+.reader-header button{width:auto;padding:8px 16px}
+.book-frame{flex:1;border:none;width:100%}
+
+/* Feedback Styles */
+.feedback-card{background:var(--bg3);padding:16px;border-radius:10px;margin-bottom:12px}
+.feedback-card h4{color:var(--accent);margin-bottom:4px}
+.feedback-meta{font-size:0.75rem;color:var(--text2);margin-bottom:8px}
+.feedback-card p{color:var(--text);white-space:pre-wrap}
+.feedback-actions{display:flex;gap:8px;margin-top:12px}
+.feedback-actions button{width:auto;padding:6px 12px;font-size:0.85rem}
+
+/* Fees Styles */
+.fees-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:768px){.fees-grid{grid-template-columns:1fr}}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:768px){
+.sidebar{left:-260px}
+.sidebar.show{left:0}
+.main{margin-left:0;padding:18px}
+.menu-toggle{display:block}
+}
+</style>
+</head>
+
+<body>
+<div class="overlay" id="overlay"></div>
+<div class="toast" id="toast"></div>
+
+<!-- LOGIN -->
+<div id="loginPage" class="container">
+  <div class="card login-card">
+    <h2 style="margin-bottom:8px;font-size:2rem">X HIGH SCHOOL</h2>
+    <p style="color:var(--text2);margin-bottom:20px;font-size:1.2rem">School Management System</p>
+
+    <div id="staffLogin">
+      <select id="staffRole">
+        <option value="admin">Admin</option>
+        <option value="teacher">Teacher</option>
+      </select>
+      <input id="staffPass" type="password" placeholder="Enter password">
+      <button class="btn" id="staffLoginBtn">Login</button>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--bg3);margin:20px 0">
+
+    <div id="studentLogin">
+      <input id="studentName" type="text" placeholder="Enter your name">
+      <button class="btn btn-secondary" id="studentLoginBtn">Enter as Student</button>
+      <p style="color:var(--text2);font-size:1rem;margin-top:8px">No password needed for students</p>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <button class="menu-toggle" id="menuToggle" style="position:fixed;top:16px;left:16px;z-index:101">☰</button>
+
+  <div class="sidebar" id="sidebar">
+    <h3>SmartEdu</h3>
+    <button class="nav-btn active" data-page="dashboard">📊 Dashboard</button>
+    <button class="nav-btn" data-page="students" id="studentsNav">👨🎓 Students</button>
+    <button class="nav-btn" data-page="teachers" id="teachersNav">👨🏫 Teachers</button>
+    <button class="nav-btn" data-page="attendance" id="attendanceNav">📋 Attendance</button>
+    <button class="nav-btn" id="elibraryNav" data-page="elibrary">📚 E-Library</button>
+    <button class="nav-btn hidden" id="feesNav" data-page="fees">💰 Fees</button>
+    <button class="nav-btn" id="feedbackNav" data-page="feedback">💬 Feedback</button>
+    <button class="nav-btn" id="aiNav" data-page="ai">🤖 AI Help</button>
+    <hr style="border:none;border-top:1px solid var(--bg3);margin:16px 0">
+    <button class="nav-btn" id="logoutBtn">🚪 Logout</button>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="badge" id="userBadge">User</span>
+        <span id="userEmail" style="color:var(--text2);font-size:0.9rem"></span>
+      </div>
+    </div>
+
+    <div id="dashboard" class="page">
+      <div class="grid" id="statsGrid">
+        <div class="stat-card"><h3>Total Students</h3><h2 id="totalStudents">0</h2></div>
+        <div class="stat-card"><h3>Total Teachers</h3><h2 id="totalTeachers">0</h2></div>
+        <div class="stat-card"><h3>Books in Library</h3><h2 id="totalBooks">0</h2></div>
+        <div class="stat-card" id="feesStatCard" class="hidden"><h3>Fees Collected</h3><h2 id="feesTotal">UGX 0</h2></div>
+        <div class="stat-card"><h3>Today's Attendance</h3><h2 id="attendanceRate">0%</h2></div>
+      </div>
+
+      <!-- ANNOUNCEMENTS FEED -->
+      <div class="card" id="announcementFeed" style="margin-top:16px">
+        <h2 style="margin-bottom:16px">📢 Announcements</h2>
+        <div id="announcementList"></div>
+      </div>
+
+      <!-- ADMIN ANNOUNCEMENT CONTROLS -->
+      <div id="adminAnnouncementControls" class="hidden">
+        <div class="grid" style="margin-top:16px">
+          <div class="card">
+            <h3 style="margin-bottom:16px">📤 Send to Students</h3>
+            <input id="studentAnnTitle" placeholder="Title">
+            <textarea id="studentAnnMsg" rows="4" placeholder="Message..."></textarea>
+            <input type="file" id="studentAnnFiles" multiple accept="image/*,.pdf">
+            <button class="btn" id="sendStudentAnnBtn">Send to Students</button>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:16px">📤 Send to Teachers</h3>
+            <input id="teacherAnnTitle" placeholder="Title">
+            <textarea id="teacherAnnMsg" rows="4" placeholder="Message..."></textarea>
+            <input type="file" id="teacherAnnFiles" multiple accept="image/*,.pdf">
+            <button class="btn" id="sendTeacherAnnBtn">Send to Teachers</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="students" class="page hidden">
+      <div class="card">
+        <h2 style="margin-bottom:16px">Students</h2>
+        <div id="studentForm">
+          <input id="sName" placeholder="Student Name">
+          <input id="sClass" placeholder="Class e.g. S3A">
+          <button class="btn" id="addStudentBtn">Add Student</button>
+        </div>
+        <div class="table-wrap" style="margin-top:20px">
+          <table>
+            <thead><tr><th>Name</th><th>Class</th><th>Added</th><th id="actionHeader">Action</th></tr></thead>
+            <tbody id="studentList"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="teachers" class="page hidden">
+      <div class="card">
+        <h2 style="margin-bottom:16px">Teachers</h2>
+        <div id="teacherForm">
+          <input id="tName" placeholder="Teacher Name">
+          <input id="tSubject" placeholder="Subject">
+          <button class="btn" id="addTeacherBtn">Add Teacher</button>
+        </div>
+        <div class="table-wrap" style="margin-top:20px">
+          <table>
+            <thead><tr><th>Name</th><th>Subject</th><th>Added</th><th>Action</th></tr></thead>
+            <tbody id="teacherList"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="attendance" class="page hidden">
+      <div class="card">
+        <h2>Attendance</h2>
+        <div id="attendanceList"></div>
+      </div>
+    </div>
+
+    <!-- E-LIBRARY PAGE -->
+    <div id="elibrary" class="page hidden">
+      <div class="card">
+        <h2 style="margin-bottom:16px">📚 E-Library</h2>
+        <p style="color:var(--text2);margin-bottom:16px">Read books online. Downloads are disabled to protect content.</p>
+
+        <div id="adminBookForm" class="hidden" style="margin-bottom:20px">
+          <h3 style="margin-bottom:12px">Add New Book</h3>
+          <input id="bookTitle" placeholder="Book Title">
+          <input id="bookSubject" placeholder="Subject/Grade">
+          <input type="file" id="bookFile" accept=".pdf">
+          <button class="btn" id="addBookBtn">Upload Book</button>
+        </div>
+
+        <div class="book-grid" id="bookGrid"></div>
+      </div>
+    </div>
+
+    <!-- FEES PAGE - ADMIN ONLY -->
+    <div id="fees" class="page hidden">
+      <div class="card">
+        <h2 style="margin-bottom:16px">💰 Fee Management</h2>
+        <div class="fees-grid">
+          <div class="card" style="background:var(--bg3)">
+            <h3 style="margin-bottom:16px">Record Payment</h3>
+            <select id="feeStudentSelect"><option value="">Select Student</option></select>
+            <input id="feeAmount" type="number" placeholder="Amount (UGX)">
+            <select id="feeTerm">
+              <option value="">Select Term</option>
+              <option value="Term 1">Term 1</option>
+              <option value="Term 2">Term 2</option>
+              <option value="Term 3">Term 3</option>
+            </select>
+            <input id="feeDescription" placeholder="Description e.g. School Fees">
+            <button class="btn btn-success" id="recordPaymentBtn">Record Payment</button>
+          </div>
+          <div class="card" style="background:var(--bg3)">
+            <h3 style="margin-bottom:16px">Recent Payments</h3>
+            <div id="recentFeesList" style="max-height:300px;overflow-y:auto"></div>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:20px">
+          <h3 style="margin-bottom:12px">All Fee Records</h3>
+          <table>
+            <thead><tr><th>Student</th><th>Amount</th><th>Term</th><th>Description</th><th>Date</th><th>Action</th></tr></thead>
+            <tbody id="feesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FEEDBACK PAGE -->
+    <div id="feedback" class="page hidden">
+      <div class="card" id="feedbackFormCard">
+        <h2 style="margin-bottom:16px">💬 Send Feedback</h2>
+        <p style="color:var(--text2);margin-bottom:16px">Share suggestions or report issues. Admin will receive your message.</p>
+        <form id="feedbackForm">
+          <select id="feedbackType" required>
+            <option value="">Select Category</option>
+            <option value="suggestion">Suggestion</option>
+            <option value="issue">Report an Issue</option>
+            <option value="library">E-Library Feedback</option>
+            <option value="other">Other</option>
+          </select>
+          <textarea id="feedbackMessage" rows="5" required placeholder="Type your feedback here..."></textarea>
+          <button class="btn" type="submit">Send to Admin</button>
+        </form>
+      </div>
+
+      <div class="card hidden" id="adminFeedbackView" style="margin-top:16px">
+        <h2 style="margin-bottom:16px">📥 Received Feedback</h2>
+        <div style="margin-bottom:16px">
+          <button class="btn btn-secondary" onclick="filterFeedback('all')" style="width:auto;margin-right:8px">All</button>
+          <button class="btn btn-secondary" onclick="filterFeedback('student')" style="width:auto;margin-right:8px">Students</button>
+          <button class="btn btn-secondary" onclick="filterFeedback('teacher')" style="width:auto">Teachers</button>
+        </div>
+        <div id="feedbackList"></div>
+      </div>
+    </div>
+
+    <!-- AI PAGE -->
+    <div id="ai" class="page hidden">
+      <div class="card">
+        <h2 style="margin-bottom:10px">🤖 SmartEdu AI Assistant</h2>
+        <p style="color:var(--text2);margin-bottom:16px">
+          Ask any assignment or revision question. I search Wikipedia & the web for current info.
+        </p>
+        <div class="chat-box" id="chatBox">
+          <div class="chat-msg ai">
+            👋 Hello Student! <br><br>
+            I can help you with:
+            <br>• Mathematics
+            <br>• English
+            <br>• ICT
+            <br>• Science
+            <br>• History
+            <br>• Current Affairs
+            <br>• Assignments
+            <br>• Revision
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <input id="chatInput" placeholder="Type your assignment question..." style="flex:1">
+          <button class="btn" id="sendChatBtn" style="width:auto;padding:12px 20px">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Book Reader Modal -->
+<div id="bookReader" class="book-reader-modal">
+  <div class="book-reader-content">
+    <div class="reader-header">
+      <span id="readerBookTitle">Book Title</span>
+      <button class="btn btn-danger" onclick="closeBookReader()">✕ Close</button>
+    </div>
+    <iframe id="bookFrame" class="book-frame" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+</div>
+
+<script>
+// ===== CHANGE THESE PASSWORDS =====
+const ADMIN_PASS = "admin123";
+const TEACHER_PASS = "teacher123";
+// ===== AI CONFIG - GET YOUR FREE KEY =====
+const GEMINI_API_KEY = "YOUR_GEMINI_KEY_HERE"; // https://aistudio.google.com/apikey
+// ==================================
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCdirNElI9jmhlGhOmEg4UkhdmHhzprjyw",
+  authDomain: "billing-system-27bc6.firebaseapp.com",
+  projectId: "billing-system-27bc6",
+  storageBucket: "billing-system-27bc6.appspot.com",
+  messagingSenderId: "852317046663",
+  appId: "1:852317046663:web:45cff5ac469552228b3522",
+  measurementId: "G-PZPXML3Y49"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const storage = firebase.storage();
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+
+let currentUser = null;
+let userRole = 'student';
+let userName = '';
+let unsubscribers = [];
+let announcementUnsub = null;
+let bookUnsub = null;
+let feedbackUnsub = null;
+let feesUnsub = null;
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  attachEvents();
+  const savedUid = localStorage.getItem('smartedu_uid');
+  if(savedUid){
+    auth.signInAnonymously().then(cred=>showApp(cred.user)).catch(()=>showLogin());
+  }
+});
+
+function attachEvents(){
+  const get = id => document.getElementById(id);
+
+  get('staffLoginBtn')?.addEventListener('click', staffLogin);
+  get('studentLoginBtn')?.addEventListener('click', studentLogin);
+  get('logoutBtn')?.addEventListener('click', logout);
+  get('menuToggle')?.addEventListener('click', toggleSidebar);
+  get('overlay')?.addEventListener('click', toggleSidebar);
+  get('addStudentBtn')?.addEventListener('click', addStudent);
+  get('addTeacherBtn')?.addEventListener('click', addTeacher);
+  get('sendChatBtn')?.addEventListener('click', sendChat);
+  get('sendStudentAnnBtn')?.addEventListener('click', ()=>sendAnnouncement('student'));
+  get('sendTeacherAnnBtn')?.addEventListener('click', ()=>sendAnnouncement('teacher'));
+  get('addBookBtn')?.addEventListener('click', addBook);
+  get('feedbackForm')?.addEventListener('submit', submitFeedback);
+  get('recordPaymentBtn')?.addEventListener('click', recordPayment);
+
+  get('chatInput')?.addEventListener('keypress', e=>{
+    if(e.key === 'Enter'){ sendChat(); }
+  });
+
+  document.querySelectorAll('.nav-btn[data-page]').forEach(btn=>{
+    btn.addEventListener('click', (e)=>showPage(e.currentTarget.dataset.page, e.currentTarget));
+  });
+}
+
+async function staffLogin(){
+  const role = document.getElementById("staffRole").value;
+  const pass = document.getElementById("staffPass").value.trim();
+  if(!pass) return showToast("Enter password", "error");
+
+  try{
+    document.getElementById('staffLoginBtn').innerHTML = '<span class="loading"></span> Checking...';
+    const correctPass = role === 'admin'? ADMIN_PASS : TEACHER_PASS;
+    if(pass!== correctPass) throw new Error("Wrong password");
+
+    const cred = await auth.signInAnonymously();
+    userRole = role;
+    userName = role;
+    await db.collection('users').doc(cred.user.uid).set({
+      role:role,name:role,loginTime:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    localStorage.setItem('smartedu_uid', cred.user.uid);
+    showApp(cred.user);
+  }catch(e){
+    showToast(e.message,"error");
+    document.getElementById('staffLoginBtn').textContent='Login';
+  }
+}
+
+async function studentLogin(){
+  const name = document.getElementById("studentName").value.trim();
+  if(!name) return showToast("Enter your name","error");
+
+  try{
+    document.getElementById('studentLoginBtn').innerHTML='<span class="loading"></span>Entering...';
+    const cred = await auth.signInAnonymously();
+    userRole='student';
+    userName=name;
+    await db.collection('users').doc(cred.user.uid).set({
+      role:'student',name:name,loginTime:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    const existing=await db.collection('students').where('uid','==',cred.user.uid).get();
+    if(existing.empty){
+      await db.collection('students').add({
+        name:name,class:'',uid:cred.user.uid,
+        createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+        createdBy:cred.user.uid
+      });
+    }
+    localStorage.setItem('smartedu_uid',cred.user.uid);
+    showApp(cred.user);
+
+    setTimeout(()=>{
+      const aiBtn = document.getElementById('aiNav');
+      if(aiBtn){ aiBtn.click(); }
+    },500);
+
+  }catch(e){
+    showToast(e.message,"error");
+    document.getElementById('studentLoginBtn').textContent='Enter as Student';
+  }
+}
+
+async function showApp(user){
+  currentUser=user;
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+
+  const userDoc=await db.collection('users').doc(user.uid).get();
+  userRole=userDoc.data().role;
+  userName=userDoc.data().name;
+
+  document.getElementById("userEmail").textContent=userDoc.data().name;
+  document.getElementById("userBadge").textContent=userRole;
+  document.getElementById("userBadge").className=`badge badge-${userRole}`;
+
+  applyRolePermissions();
+  loadData();
+  loadAnnouncements();
+  loadBooks();
+  loadFeedback();
+  uploadUserManual(); // Auto-upload user manual on first admin login
+  if(userRole==='admin') loadFees();
+}
+
+function showLogin(){
+  document.getElementById("loginPage").classList.remove("hidden");
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById('staffLoginBtn').textContent='Login';
+  document.getElementById('studentLoginBtn').textContent='Enter as Student';
+}
+
+function logout(){
+  unsubscribers.forEach(unsub=>unsub());
+  if(announcementUnsub)announcementUnsub();
+  if(bookUnsub)bookUnsub();
+  if(feedbackUnsub)feedbackUnsub();
+  if(feesUnsub)feesUnsub();
+  localStorage.removeItem('smartedu_uid');
+  auth.signOut();
+  showLogin();
+}
+
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.getElementById('pageTitle').textContent=btn.textContent.trim().slice(2);
+  if(window.innerWidth<768)toggleSidebar();
+}
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('show');
+  document.getElementById('overlay').classList.toggle('show');
+}
+
+function applyRolePermissions(){
+  const isStudent=userRole==='student';
+  const isAdmin=userRole==='admin';
+  const isTeacher=userRole==='teacher';
+
+  // Menu visibility
+  document.getElementById('elibraryNav').style.display='';
+  document.getElementById('feedbackNav').style.display='';
+  document.getElementById('feesNav').classList.toggle('hidden', !isAdmin);
+  document.getElementById('teachersNav').style.display=isAdmin?'':'none';
+  document.getElementById('studentsNav').style.display=isStudent?'none':'';
+  document.getElementById('attendanceNav').style.display=isStudent?'none':'';
+  document.getElementById('aiNav').style.display=isStudent?'':'none';
+
+  // Forms visibility
+  document.getElementById('studentForm').style.display=isStudent?'none':'';
+  document.getElementById('teacherForm').style.display=isAdmin?'':'none';
+  document.getElementById('actionHeader').style.display=isStudent?'none':'';
+  document.getElementById('adminAnnouncementControls').classList.toggle('hidden',!isAdmin);
+  document.getElementById('adminBookForm').classList.toggle('hidden',!isAdmin);
+  document.getElementById('adminFeedbackView').classList.toggle('hidden',!isAdmin);
+  document.getElementById('feedbackFormCard').classList.toggle('hidden', isAdmin);
+
+  // Dashboard stats visibility
+  document.getElementById('statsGrid').style.display=(isStudent||isTeacher)?'none':'grid';
+  document.getElementById('feesStatCard').classList.toggle('hidden', !isAdmin);
+}
+
+async function addStudent(){
+  if(userRole==='student')return showToast("No permission","error");
+  const name=document.getElementById('sName').value.trim();
+  const cls=document.getElementById('sClass').value.trim();
+  if(!name||!cls)return showToast("Fill all fields","error");
+
+  await db.collection("students").add({
+    name,class:cls,uid:currentUser.uid,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+    createdBy:currentUser.uid
+  });
+  document.getElementById('sName').value='';
+  document.getElementById('sClass').value='';
+  showToast("Student added");
+}
+
+async function addTeacher(){
+  if(userRole!=='admin')return showToast("Admin only","error");
+  const name=document.getElementById('tName').value.trim();
+  const subject=document.getElementById('tSubject').value.trim();
+  if(!name||!subject)return showToast("Fill all fields","error");
+
+  await db.collection("teachers").add({
+    name,subject,createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+    createdBy:currentUser.uid
+  });
+  document.getElementById('tName').value='';
+  document.getElementById('tSubject').value='';
+  showToast("Teacher added");
+}
+
+async function deleteDoc(collection,id){
+  if(userRole!=='admin')return showToast("Admin only","error");
+  if(!confirm("Delete this record?"))return;
+  await db.collection(collection).doc(id).delete();
+  showToast("Deleted");
+}
+
+function loadData(){
+  unsubscribers.forEach(unsub=>unsub());
+  unsubscribers=[];
+
+  let studentQuery=db.collection("students").orderBy('createdAt','desc');
+  if(userRole==='student'){
+    studentQuery=db.collection("students").where('uid','==',currentUser.uid);
+  }
+
+  const unsub1=studentQuery.onSnapshot(snap=>{
+    document.getElementById("totalStudents").textContent=snap.size;
+    let html="";
+    snap.forEach(doc=>{
+      const d=doc.data();
+      const date=d.createdAt?new Date(d.createdAt.toDate()).toLocaleDateString():'-';
+      const actions=userRole==='admin'
+  ?`<td><button class="btn btn-danger" style="padding:6px 12px;font-size:0.85rem" onclick="deleteDoc('students','${doc.id}')">Delete</button></td>`
+      :'<td>-</td>';
+      html+=`<tr><td>${d.name}</td><td>${d.class}</td><td>${date}</td>${actions}</tr>`;
+    });
+    document.getElementById("studentList").innerHTML=html||'<tr><td colspan="4" style="text-align:center;color:var(--text2)">No students</td></tr>';
+    loadAttendanceList(snap.docs);
+    loadStudentDropdown(snap.docs);
+  });
+  unsubscribers.push(unsub1);
+
+  if(userRole==='admin'){
+    const unsub2=db.collection("teachers").orderBy('createdAt','desc').onSnapshot(snap=>{
+      document.getElementById("totalTeachers").textContent=snap.size;
+      let html="";
+      snap.forEach(doc=>{
+        const d=doc.data();
+        const date=d.createdAt?new Date(d.createdAt.toDate()).toLocaleDateString():'-';
+        html+=`<tr><td>${d.name}</td><td>${d.subject}</td><td>${date}</td>
+        <td><button class="btn btn-danger" style="padding:6px 12px;font-size:0.85rem" onclick="deleteDoc('teachers','${doc.id}')">Delete</button></td></tr>`;
+      });
+      document.getElementById("teacherList").innerHTML=html||'<tr><td colspan="4" style="text-align:center;color:var(--text2)">No teachers</td></tr>';
+    });
+    unsubscribers.push(unsub2);
+
+    const unsub3=db.collection("fees").onSnapshot(snap=>{
+      let total=0;
+      snap.forEach(doc=>{
+        if(doc.data().type==='payment')total+=Number(doc.data().amount);
+      });
+      document.getElementById("feesTotal").textContent='UGX ' + total.toLocaleString();
+     
+      });
+    unsubscribers.push(unsub3);
+  }
+}
+
+function loadStudentDropdown(students){
+  if(userRole!=='admin') return;
+  let html = '<option value="">Select Student</option>';
+  students.forEach(doc=>{
+    const d = doc.data();
+    html += `<option value="${doc.id}">${d.name} - ${d.class}</option>`;
+  });
+  document.getElementById('feeStudentSelect').innerHTML = html;
+}
+
+function loadAttendanceList(students){
+  if(userRole==='student')return;
+  let html='';
+  students.forEach(doc=>{
+    const d=doc.data();
+    html+=`<div class="attendance-row">
+      <span>${d.name} - ${d.class}</span>
+      <div class="attendance-actions">
+        <button class="btn btn-success" onclick="markAttendance('${doc.id}','Present')">Present</button>
+        <button class="btn btn-danger" onclick="markAttendance('${doc.id}','Absent')">Absent</button>
+      </div>
+    </div>`;
+  });
+  document.getElementById('attendanceList').innerHTML=html||'<p style="color:var(--text2)">No students</p>';
+}
+
+async function markAttendance(studentId,status){
+  await db.collection('attendance').add({
+    studentId,
+    date:new Date().toISOString().split('T')[0],
+    status:status,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  showToast(`Marked ${status}`);
+}
+
+function showToast(msg,type='success'){
+  const toast=document.getElementById('toast');
+  toast.textContent=msg;
+  toast.className=`toast show ${type==='error'?'error':''}`;
+  setTimeout(()=>toast.classList.remove('show'),3000);
+}
+
+/* ================= E-LIBRARY MODULE ================= */
+
+function loadBooks(){
+  if(bookUnsub) bookUnsub();
+
+  bookUnsub = db.collection('books').orderBy('createdAt','desc').onSnapshot(snap=>{
+    document.getElementById("totalBooks").textContent=snap.size;
+    let html = '';
+    if(snap.empty){
+      html = '<p style="color:var(--text2);text-align:center;grid-column:1/-1">No books in library yet</p>';
+    }else{
+      snap.forEach(doc=>{
+        const d = doc.data();
+        html += `
+          <div class="book-card">
+            <img src="${d.coverUrl||'https://via.placeholder.com/180x200/334155/e2e8f0?text=Book'}" alt="${d.title}">
+            <h3>${d.title}</h3>
+            <p style="color:var(--text2);font-size:0.85rem;margin-bottom:12px">${d.subject}</p>
+            <button class="btn" onclick="openBookReader('${doc.id}','${d.title}','${d.fileUrl}')">Read Online</button>
+            ${userRole==='admin'?`<button class="btn btn-danger" style="margin-top:8px" onclick="deleteBook('${doc.id}','${d.fileUrl}')">Delete</button>`:''}
+          </div>
+        `;
+      });
+    }
+    document.getElementById('bookGrid').innerHTML = html;
+  });
+}
+
+async function addBook(){
+  if(userRole!=='admin')return showToast("Admin only","error");
+
+  const title = document.getElementById('bookTitle').value.trim();
+  const subject = document.getElementById('bookSubject').value.trim();
+  const file = document.getElementById('bookFile').files[0];
+
+  if(!title||!subject||!file)return showToast("Fill all fields and select PDF","error");
+
+  const btn = document.getElementById('addBookBtn');
+  btn.innerHTML = '<span class="loading"></span> Uploading...';
+  btn.disabled = true;
+
+  try{
+    const fileRef = storage.ref(`library/${Date.now()}_${file.name}`);
+    const snapshot = await fileRef.put(file);
+    const fileUrl = await snapshot.ref.getDownloadURL();
+
+    await db.collection('books').add({
+      title,
+      subject,
+      fileUrl,
+      coverUrl: '',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      createdBy: currentUser.uid
+    });
+
+    document.getElementById('bookTitle').value = '';
+    document.getElementById('bookSubject').value = '';
+    document.getElementById('bookFile').value = '';
+    showToast("Book uploaded successfully");
+  } catch(e) {
+    showToast(e.message, "error");
+  } finally {
+    btn.textContent = 'Upload Book';
+    btn.disabled = false;
+  }
+}
+
+async function uploadUserManual(){
+  if(userRole!=='admin') return;
+  
+  const existing = await db.collection('books').where('title','==','SmartEdu User Manual').get();
+  if(!existing.empty) return; // Already uploaded
+
+  const manualContent = `
+SmartEdu School Management System - User Manual
+
+1. LOGIN
+- Admin/Teacher: Select role, enter password
+- Student: Enter your name only
+
+2. DASHBOARD
+- View total students, teachers, books
+- See announcements from admin
+
+3. E-LIBRARY
+- Click "Read Online" to view books
+- Books cannot be downloaded
+
+4. FEEDBACK
+- Students/Teachers: Send suggestions to admin
+- Admin: View and resolve feedback
+
+5. AI HELP (Students only)
+- Ask questions about assignments
+- AI searches Wikipedia & web for answers
+
+6. FEES (Admin only)
+- Record student payments
+- View all fee records
+`;
+  
+  const blob = new Blob([manualContent], {type: 'text/plain'});
+  const fileRef = storage.ref(`library/user_manual.txt`);
+  await fileRef.put(blob);
+  const fileUrl = await fileRef.getDownloadURL();
+
+  await db.collection('books').add({
+    title: 'SmartEdu User Manual',
+    subject: 'Help Guide',
+    fileUrl: fileUrl,
+    coverUrl: 'https://via.placeholder.com/180x200/10b981/ffffff?text=Manual',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    createdBy: currentUser.uid
+  });
+}
+
+async function deleteBook(id, fileUrl) {
+  if(userRole !== 'admin') return showToast("Admin only", "error");
+  if(!confirm("Delete this book? Students will lose access.")) return;
+
+  try {
+    if(fileUrl) {
+      try { await storage.refFromURL(fileUrl).delete(); } catch(e){}
+    }
+    await db.collection('books').doc(id).delete();
+    showToast("Book deleted");
+  } catch(e) {
+    showToast(e.message, "error");
+  }
+}
+
+function openBookReader(id, title, fileUrl) {
+  document.getElementById('readerBookTitle').textContent = title;
+  const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`;
+  document.getElementById('bookFrame').src = viewerUrl;
+  document.getElementById('bookReader').style.display = 'flex';
+
+  db.collection('bookAccess').add({
+    bookId: id,
+    bookTitle: title,
+    userId: currentUser.uid,
+    userName: userName,
+    userRole: userRole,
+    accessedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+
+function closeBookReader() {
+  document.getElementById('bookFrame').src = '';
+  document.getElementById('bookReader').style.display = 'none';
+}
+
+document.addEventListener('contextmenu', e => {
+  if(document.getElementById('bookReader').style.display === 'flex') {
+    e.preventDefault();
+  }
+});
+
+/* ================= FEES MODULE - ADMIN ONLY ================= */
+
+function loadFees(){
+  if(feesUnsub) feesUnsub;
+  
+  feesUnsub = db.collection('fees').orderBy('date','desc').onSnapshot(snap=>{
+    let html = '';
+    let recentHtml = '';
+    let count = 0;
+    
+    if(snap.empty){
+      html = '<tr><td colspan="6" style="text-align:center;color:var(--text2)">No fee records yet</td></tr>';
+      recentHtml = '<p style="color:var(--text2)">No recent payments</p>';
+    }else{
+      snap.forEach(doc=>{
+        const d = doc.data();
+        const date = d.date || '-';
+        const row = `
+          <tr>
+            <td>${d.studentName || 'Unknown'}</td>
+            <td>UGX ${Number(d.amount).toLocaleString()}</td>
+            <td>${d.term || '-'}</td>
+            <td>${d.description || '-'}</td>
+            <td>${date}</td>
+            <td><button class="btn btn-danger" style="padding:4px 8px;font-size:0.75rem" onclick="deleteFee('${doc.id}')">Delete</button></td>
+          </tr>
+        `;
+        html += row;
+        if(count < 5) recentHtml += `<p style="margin:8px 0;font-size:0.9rem">${d.studentName}: UGX ${Number(d.amount).toLocaleString()} - ${date}</p>`;
+        count++;
+      });
+      if(count === 0) recentHtml = '<p style="color:var(--text2)">No recent payments</p>';
+    }
+    document.getElementById('feesTableBody').innerHTML = html;
+    document.getElementById('recentFeesList').innerHTML = recentHtml;
+  });
+}
+
+async function recordPayment(){
+  if(userRole!=='admin')return showToast("Admin only","error");
+  
+  const studentId = document.getElementById('feeStudentSelect').value;
+  const amount = document.getElementById('feeAmount').value;
+  const term = document.getElementById('feeTerm').value;
+  const description = document.getElementById('feeDescription').value.trim();
+  
+  if(!studentId||!amount||!term)return showToast("Fill all required fields","error");
+  
+  const studentDoc = await db.collection('students').doc(studentId).get();
+  const studentName = studentDoc.data().name;
+  
+  const btn = document.getElementById('recordPaymentBtn');
+  btn.innerHTML = '<span class="loading"></span> Recording...';
+  btn.disabled = true;
+  
+  try{
+    await db.collection('fees').add({
+      studentId,
+      studentName,
+      amount: Number(amount),
+      term,
+      description: description || 'School Fees',
+      type: 'payment',
+      date: new Date().toISOString().split('T')[0],
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      createdBy: currentUser.uid
+    });
+    
+    document.getElementById('feeAmount').value = '';
+    document.getElementById('feeDescription').value = '';
+    showToast("Payment recorded");
+  }catch(e){
+    showToast(e.message,"error");
+  }finally{
+    btn.textContent = 'Record Payment';
+    btn.disabled = false;
+  }
+}
+
+async function deleteFee(id){
+  if(userRole!=='admin')return showToast("Admin only","error");
+  if(!confirm("Delete this fee record?"))return;
+  await db.collection('fees').doc(id).delete();
+  showToast("Deleted");
+}
+
+/* ================= FEEDBACK MODULE ================= */
+
+function loadFeedback() {
+  if(feedbackUnsub) feedbackUnsub;
+  
+  feedbackUnsub = db.collection('feedback').orderBy('timestamp','desc').onSnapshot(snap => {
+    window.allFeedback = [];
+    snap.forEach(doc => {
+      window.allFeedback.push({id: doc.id, ...doc.data()});
+    });
+    if(userRole === 'admin') renderFeedback('all');
+  });
+}
+
+function renderFeedback(filter) {
+  const list = document.getElementById('feedbackList');
+  let filtered = window.allFeedback || [];
+  
+  if(filter !== 'all') {
+    filtered = filtered.filter(f => f.role === filter);
+  }
+
+  if(filtered.length === 0) {
+    list.innerHTML = '<p style="color:var(--text2);text-align:center">No feedback yet</p>';
+    return;
+  }
+
+  let html = '';
+  filtered.forEach(f => {
+    const date = f.timestamp ? new Date(f.timestamp.toDate()).toLocaleString() : '-';
+    const badgeClass = f.role === 'teacher' ? 'badge-teacher' : 'badge-student';
+    html += `
+      <div class="feedback-card">
+        <h4>${f.userName} <span class="badge ${badgeClass}">${f.role}</span></h4>
+        <div class="feedback-meta">Category: ${f.type} | ${date}</div>
+        <p>${f.message}</p>
+        <div class="feedback-actions">
+          ${f.resolved ? '<span style="color:var(--accent2)">✓ Resolved</span>' : 
+            `<button class="btn btn-success" onclick="markFeedbackResolved('${f.id}')">Mark Resolved</button>`}
+          <button class="btn btn-danger" onclick="deleteFeedback('${f.id}')">Delete</button>
+        </div>
+      </div>
+    `;
+  });
+  list.innerHTML = html;
+}
+
+function filterFeedback(role) {
+  renderFeedback(role);
+}
+
+async function submitFeedback(e) {
+  e.preventDefault();
+  if(userRole === 'admin') return showToast("Admins can't submit feedback", "error");
+
+  const type = document.getElementById('feedbackType').value;
+  const message = document.getElementById('feedbackMessage').value.trim();
+  if(!type || !message) return showToast("Fill all fields", "error");
+  if(!userName || !currentUser) return showToast("Login error. Refresh page.", "error");
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.innerHTML = '<span class="loading"></span> Sending...';
+  btn.disabled = true;
+
+  try {
+    await db.collection('feedback').add({
+      role: userRole,
+      userId: currentUser.uid,
+      userName: userName,
+      type: type,
+      message: message,
+      resolved: false,
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    document.getElementById('feedbackForm').reset();
+    showToast("Feedback sent to admin");
+  } catch(e) {
+    showToast(e.message, "error");
+  } finally {
+    btn.textContent = 'Send to Admin';
+    btn.disabled = false;
+  }
+}
+
+async function markFeedbackResolved(id) {
+  if(userRole !== 'admin') return;
+  await db.collection('feedback').doc(id).update({resolved: true});
+  showToast("Marked as resolved");
+}
+
+async function deleteFeedback(id) {
+  if(userRole !== 'admin') return showToast("Admin only", "error");
+  if(!confirm("Delete this feedback?")) return;
+  await db.collection('feedback').doc(id).delete();
+  showToast("Feedback deleted");
+}
+
+/* ===================== SMART AI CHAT WITH WIKIPEDIA + WEB ===================== */
+
+async function sendChat(){
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if(!msg) return;
+
+  const box = document.getElementById('chatBox');
+  box.innerHTML += `<div class="chat-msg user">${msg}</div>`;
+  input.value = '';
+  box.scrollTop = box.scrollHeight;
+
+  const typingId = 'typing-' + Date.now();
+  box.innerHTML += `<div class="chat-msg ai" id="${typingId}"><span class="loading"></span> Searching Wikipedia & web...</div>`;
+  box.scrollTop = box.scrollHeight;
+
+  try {
+    const needsSearch = /who is|what is|when did|current|latest|news|today|2024|2025|2026|define|explain|history|science|geography/i.test(msg);
+    let searchContext = "";
+
+    if(needsSearch && GEMINI_API_KEY !== "YOUR_GEMINI_KEY_HERE"){
+      // Search Wikipedia
+      try {
+        const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(msg.split(' ').slice(0,5).join('_'))}`);
+        if(wikiRes.ok){
+          const wikiData = await wikiRes.json();
+          if(wikiData.extract) searchContext += `Wikipedia: ${wikiData.extract}\n\n`;
+        }
+      } catch(e) { console.log('Wiki error:', e); }
+
+      // Search school announcements
+      const annSnap = await db.collection('announcements')
+       .where('target','==','student')
+       .orderBy('createdAt','desc')
+       .limit(3).get();
+      if(!annSnap.empty){
+        searchContext += "\nSchool Announcements:\n";
+        annSnap.forEach(doc => {
+          const d = doc.data();
+          searchContext += `- ${d.title}: ${d.message}\n`;
+        });
+      }
+    }
+
+    const history = JSON.parse(sessionStorage.getItem('chatHistory') || '[]');
+    history.push({role: "user", parts: [{text: msg}]});
+
+    if(GEMINI_API_KEY === "YOUR_GEMINI_KEY_HERE"){
+      // Fallback if no API key set
+      document.getElementById(typingId).innerHTML = `🤖 SmartEdu AI Assistant<br><br>I can help you with:<br>• Mathematics<br>• English<br>• ICT<br>• Science<br>• History<br>• Assignments<br>• Revision<br><br>Type your question clearly.<br><br><i>Note: Set GEMINI_API_KEY in code for live Wikipedia + web answers</i>`;
+      return;
+    }
+
+    const finalPrompt = `You are SmartEdu AI tutor for Uganda secondary students using UNEB syllabus.
+    ${searchContext? `Use this info to answer:\n${searchContext}\n` : ''}
+    Student: ${userName} asks: ${msg}
+
+    Rules:
+    1. If you used Wikipedia/web info, cite it like [Wikipedia]
+    2. If homework, give steps not final answer
+    3. Use simple English, be encouraging
+    4. For math: show working. For essays: give outline`;
+
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        contents: [{role: "user", parts: [{text: finalPrompt}]}].concat(history.slice(-6)),
+        generationConfig: {temperature: 0.3, maxOutputTokens: 1000}
+      })
+    });
+
+    const data = await res.json();
+    let reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Sorry, I couldn't find info on that. Try rephrasing?";
+
+    history.push({role: "model", parts: [{text: reply}]});
+    sessionStorage.setItem('chatHistory', JSON.stringify(history.slice(-12)));
+
+    document.getElementById(typingId).innerHTML = reply.replace(/\n/g, '<br>');
+
+  } catch(e) {
+    document.getElementById(typingId).innerHTML = `⚠️ Error: ${e.message}<br><br>Make sure GEMINI_API_KEY is set in the code.`;
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ===================== ANNOUNCEMENTS MODULE ===================== */
+
+function loadAnnouncements(){
+  if(announcementUnsub) announcementUnsub();
+
+  let query = db.collection('announcements').orderBy('createdAt','desc');
+
+  announcementUnsub = query.onSnapshot(snap=>{
+    let html = '';
+    if(snap.empty){
+      html = '<p style="color:var(--text2);text-align:center">No announcements yet</p>';
+    }else{
+      snap.forEach(doc=>{
+        const d = doc.data();
+
+        let showThis = false;
+        if(userRole === 'admin') showThis = true;
+        else if(userRole === 'teacher') showThis = true;
+        else if(userRole === 'student' && d.target === 'student') showThis = true;
+
+        if(!showThis) return;
+
+        const date = d.createdAt?new Date(d.createdAt.toDate()).toLocaleString():'-';
+        let filesHtml = '';
+        if(d.files && d.files.length){
+          filesHtml = '<div style="margin-top:8px">';
+          d.files.forEach(f=>{
+            const icon = f.type.includes('pdf')?'📄':'🖼';
+            filesHtml += `<a href="${f.url}" target="_blank" class="announcement-file">${icon} ${f.name}</a>`;
+          });
+          filesHtml += '</div>';
+        }
+
+        const targetBadge = d.target === 'student'
+       ? '<span class="badge badge-student" style="margin-left:8px;font-size:0.7rem">Students</span>'
+          : '<span class="badge badge-teacher" style="margin-left:8px;font-size:0.7rem">Teachers</span>';
+
+        html += `
+          <div class="announcement-card">
+            ${userRole==='admin'?`<button class="delete-ann" onclick="deleteAnnouncement('${doc.id}')">×</button>`:''}
+            <h4>${d.title}${userRole==='admin'?targetBadge:''}</h4>
+            <p>${d.message}</p>
+            ${filesHtml}
+            <div class="announcement-meta">Posted: ${date}</div>
+          </div>
+        `;
+      });
+    }
+    if(html === '') html = '<p style="color:var(--text2);text-align:center">No announcements for you yet</p>';
+    document.getElementById('announcementList').innerHTML = html;
+  });
+}
+
+async function sendAnnouncement(target){
+  if(userRole!=='admin')return showToast("Admin only","error");
+
+  const titleId = target+'AnnTitle';
+  const msgId = target+'AnnMsg';
+  const filesId = target+'AnnFiles';
+  const btnId = 'send'+target.charAt(0).toUpperCase()+target.slice(1)+'AnnBtn';
+
+  const title = document.getElementById(titleId).value.trim();
+  const message = document.getElementById(msgId).value.trim();
+  const files = document.getElementById(filesId).files;
+
+  if(!title||!message)return showToast("Fill title and message","error");
+
+  const btn = document.getElementById(btnId);
+  btn.innerHTML = '<span class="loading"></span> Sending...';
+  btn.disabled = true;
+
+  try{
+    let fileData = [];
+    if(files.length){
+      for(let file of files){
+        const fileRef = storage.ref(`announcements/${Date.now()}_${file.name}`);
+        const snapshot = await fileRef.put(file);
+        const url = await snapshot.ref.getDownloadURL();
+        fileData.push({name:file.name,url,type:file.type});
+      }
+    }
+
+    await db.collection('announcements').add({
+      title,message,target,files:fileData,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      createdBy:currentUser.uid
+    });
+
+    document.getElementById(titleId).value='';
+    document.getElementById(msgId).value='';
+    document.getElementById(filesId).value='';
+    showToast(`Sent to ${target}s`);
+  }catch(e){
+    showToast(e.message,"error");
+  }finally{
+    btn.textContent = 'Send to '+target.charAt(0).toUpperCase()+target.slice(1)+'s';
+    btn.disabled = false;
+  }
+}
+
+async function deleteAnnouncement(id){
+  if(userRole!=='admin')return showToast("Admin only","error");
+  if(!confirm("Delete this announcement?"))return;
+
+  try{
+    const doc = await db.collection('announcements').doc(id).get();
+    const data = doc.data();
+    if(data.files){
+      for(let f of data.files){
+        try{ await storage.refFromURL(f.url).delete(); }catch(e){}
+      }
+    }
+    await db.collection('announcements').doc(id).delete();
+    showToast("Deleted");
+  }catch(e){
+    showToast(e.message,"error");
+  }
+}
+</script>
+</body>
+</html>
